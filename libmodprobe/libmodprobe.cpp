@@ -340,7 +340,7 @@ bool Modprobe::IsLoadSequential(const std::string& module)
     auto it = module_options_[module].find(str);
 
     if (it != std::string::npos) {
-        module_options_[module].erase(it, it + str.size());
+        module_options_[module].erase(it, str.size());
         return true;
     }
 

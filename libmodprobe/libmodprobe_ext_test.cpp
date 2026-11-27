@@ -56,6 +56,9 @@ bool Modprobe::Insmod(const std::string& path_name, const std::string& parameter
 
     modules_loaded.emplace_back(path_name + options);
     module_count_++;
+    std::lock_guard guard(module_loaded_lock_);
+    module_loaded_paths_.emplace(path_name);
+    module_loaded_.emplace(CanonicalizeModulePath(path_name));
     return true;
 }
 
@@ -63,6 +66,8 @@ bool Modprobe::Rmmod(const std::string& module_name) {
     for (auto it = modules_loaded.begin(); it != modules_loaded.end(); it++) {
         if (*it == module_name || android::base::StartsWith(*it, module_name + " ")) {
             modules_loaded.erase(it);
+            std::lock_guard guard(module_loaded_lock_);
+            module_loaded_.erase(CanonicalizeModulePath(module_name));
             return true;
         }
     }

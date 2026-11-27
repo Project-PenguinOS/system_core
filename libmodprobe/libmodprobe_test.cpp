@@ -18,6 +18,7 @@
 
 #include <android-base/file.h>
 #include <android-base/macros.h>
+#include <android-base/strings.h>
 #include <android-base/unique_fd.h>
 #include <gtest/gtest.h>
 
@@ -204,4 +205,22 @@ TEST(libmodprobe, ModuleDepLineWithoutColonIsSkipped) {
 
     Modprobe m({dir.path});
     EXPECT_FALSE(m.LoadWithAliases("no_colon", true));
+}
+
+TEST(libmodprobe, LoadSequentialKeepsOtherOptions) {
+    const std::string module = "seq.ko";
+    TemporaryDir dir;
+    const std::string module_path = std::string(dir.path) + "/" + module;
+    WriteModuleConfigs(dir, "", module + ":\n", "", "", module + "\n", "");
+
+    kernel_cmdline = "seq.first=1 seq.load_sequential=1 seq.last=2";
+    test_modules = {module_path};
+    modules_loaded.clear();
+
+    Modprobe m({dir.path});
+    ASSERT_TRUE(m.LoadModulesParallel(1, Modprobe::NORMAL, false));
+
+    ASSERT_EQ(modules_loaded.size(), 1u);
+    EXPECT_EQ(android::base::Tokenize(modules_loaded.front(), " "),
+              (std::vector<std::string>{module_path, "first=1", "last=2"}));
 }
